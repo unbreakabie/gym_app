@@ -67,14 +67,14 @@ export default function PtHoje() {
           )}
           {atRisk.map(({ c, r }, i) => (
             <View key={c.id} style={{ borderTopWidth: sum.overdue.length || i ? 1 : 0, borderTopColor: C.hairline, paddingVertical: 12, gap: 8 }}>
-              <Pressable accessibilityRole="button" onPress={() => router.push(`/ficha/${c.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <View style={{ flex: 1 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <Pressable accessibilityRole="button" onPress={() => router.push(`/ficha/${c.id}`)} style={{ flex: 1 }}>
                   <Strong style={{ fontSize: 15 }}>{c.name} · {r.days} dias</Strong>
                   <Small>{r.level === 'risk' ? 'Em risco de desistir' : 'A observar'} · objetivo {c.weeklyGoal}x por semana</Small>
-                </View>
+                </Pressable>
                 <Btn title="WhatsApp" small variant="outline" icon="logo-whatsapp"
                   onPress={() => Linking.openURL(whatsappUrl(c.phone, `Olá ${c.name.split(' ')[0]}, sentimos a tua falta no Pulse! Está tudo bem? Tens lugar no treino desta semana, diz-me quando te dá jeito.`))} />
-              </Pressable>
+              </View>
               <Row style={{ gap: 4 }}>
                 <Btn title="Já falei" small variant="ghost" onPress={() => markContacted(c.id)} />
                 <Btn title="Adiar 7 dias" small variant="ghost" onPress={() => snoozeRisk(c.id, 7)} />

@@ -86,19 +86,24 @@ export function SectionTitle({ title, action, onAction }: { title: string; actio
 export function ListRow({ title, sub, right, onPress, first, icon }: {
   title: string; sub?: string; right?: React.ReactNode; onPress?: () => void; first?: boolean; icon?: React.ReactNode;
 }) {
-  const inner = (
-    <>
-      {icon}
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Strong style={{ fontSize: 15 }} numberOfLines={1}>{title}</Strong>
-        {sub ? <Small numberOfLines={2}>{sub}</Small> : null}
-      </View>
-      {right}
-    </>
+  const text = (
+    <View style={{ flex: 1, minWidth: 0 }}>
+      <Strong style={{ fontSize: 15 }} numberOfLines={1}>{title}</Strong>
+      {sub ? <Small numberOfLines={2}>{sub}</Small> : null}
+    </View>
   );
   const style: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 10, borderTopWidth: first ? 0 : 1, borderTopColor: C.hairline };
-  if (!onPress) return <View style={style}>{inner}</View>;
-  return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [style, pressed && { opacity: 0.7 }]}>{inner}</Pressable>;
+  if (!onPress) return <View style={style}>{icon}{text}{right}</View>;
+  // Buttons in `right` sit beside the pressable area, not inside it (a button can't contain a button on web).
+  return (
+    <View style={style}>
+      <Pressable accessibilityRole="button" onPress={onPress}
+        style={({ pressed }) => [{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, alignSelf: 'stretch' }, pressed && { opacity: 0.7 }]}>
+        {icon}{text}
+      </Pressable>
+      {right}
+    </View>
+  );
 }
 
 /* ---------------- controls ---------------- */
