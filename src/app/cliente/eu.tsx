@@ -31,7 +31,7 @@ function Trend({ data, pick, unit }: { data: Metric[]; pick: (m: Metric) => numb
 }
 
 export default function Eu() {
-  const { s, logout, resetDemo, setWeeklyGoal, toast } = useStore();
+  const { s, live, logout, resetDemo, setWeeklyGoal, toast } = useStore();
   const me = useMe();
   const [metric, setMetric] = useState<'weight' | 'fat'>('weight');
   const [prefs, setPrefs] = useState({ classes: true, plan: true, goal: true, news: true });
@@ -121,7 +121,7 @@ export default function Eu() {
 
       <Row>
         <Btn title="Terminar sessão" variant="outline" onPress={() => { logout(); router.replace('/entrar'); }} style={{ flex: 1 }} />
-        <Btn title="Repor demo" variant="ghost" onPress={resetDemo} />
+        {!live && <Btn title="Repor demo" variant="ghost" onPress={resetDemo} />}
       </Row>
       {me.metrics.length === 0 && me.prs.length === 0 && <Empty icon="analytics-outline" text="A tua primeira avaliação física aparece aqui." />}
     </Screen>

@@ -13,6 +13,10 @@ const FILTERS: { key: Filter; label: string }[] = [
 
 export default function PtClientes() {
   const { s } = useStore();
+  const owner = !!s.session?.isOwner;
+  const team = (s.trainers ?? []).filter(t => t.active);
+  const [pt, setPt] = useState<string | null>(null);
+  const ptName = (id?: string) => team.find(t => t.id === id)?.name;
   const [q, setQ] = useState('');
   const [f, setF] = useState<Filter>('all');
   const month = monthKey(new Date());
@@ -20,7 +24,7 @@ export default function PtClientes() {
   const match = (r: typeof rows[number], k: Filter) =>
     k === 'all' ? true : k === 'risk' ? r.risk !== 'ok' : r.pay === k;
   const norm = (x: string) => x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-  const list = rows.filter(r => match(r, f) && (!q || norm(r.c.name).includes(norm(q)) || r.c.phone.replace(/\s/g, '').includes(q.replace(/\s/g, ''))));
+  const list = rows.filter(r => match(r, f) && (!pt || r.c.trainerId === pt) && (!q || norm(r.c.name).includes(norm(q)) || r.c.phone.replace(/\s/g, '').includes(q.replace(/\s/g, ''))));
 
   return (
     <Screen title="Clientes" right={<Btn title="Novo" icon="add" small onPress={() => router.push('/novo/cliente')} />}>
@@ -28,10 +32,16 @@ export default function PtClientes() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         {FILTERS.map(x => <Chip key={x.key} label={x.label} active={f === x.key} count={rows.filter(r => match(r, x.key)).length} onPress={() => setF(x.key)} />)}
       </ScrollView>
+      {owner && team.length > 1 && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          <Chip label="Todos os PTs" active={!pt} onPress={() => setPt(null)} />
+          {team.map(t => <Chip key={t.id} label={t.name} active={pt === t.id} count={rows.filter(r => r.c.trainerId === t.id).length} onPress={() => setPt(t.id)} />)}
+        </ScrollView>
+      )}
       <Card style={{ paddingVertical: 4 }}>
         {list.length === 0 ? <Empty icon="people-outline" text="Nenhum cliente encontrado." />
           : list.map((r, i) => (
-            <ListRow key={r.c.id} first={i === 0} title={r.c.name} sub={`${planOf(s, r.c).name}${r.c.founder ? ' · Founding' : ''}`}
+            <ListRow key={r.c.id} first={i === 0} title={r.c.name} sub={`${planOf(s, r.c).name}${r.c.founder ? ' · Founding' : ''}${owner && ptName(r.c.trainerId) ? ` · ${ptName(r.c.trainerId)}` : ''}`}
               icon={<Avatar name={r.c.name} size={40} dark={false} />}
               right={<View style={{ alignItems: 'flex-end', gap: 4 }}>
                 <PayPill status={r.pay} />

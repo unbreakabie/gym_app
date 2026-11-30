@@ -21,7 +21,12 @@ Visual style: **Giz** (light chalk background, black ink, gold accents). Navigat
 
 ### Code map
 - `src/data.ts`: data model, seed data and rules (fees, payment status, weekly goal and streak with one free pause a month, at-risk detection)
-- `src/store.tsx`: shared state and actions (AsyncStorage for now; Supabase in the next phase)
+- `src/store.tsx`: shared state and actions. Live mode (Supabase) or demo mode (example data on the phone), same actions
+- `src/live.ts`: loads the club's data from Supabase and turns actions into database calls
+- `src/supabase.ts`: Supabase connection (reads `.env`)
+- `supabase/migrations/`: tables, security rules and server functions; `supabase/seed.sql`: plans, workouts, weekly schedule
+- `supabase/tests/`: security tests (who can see and change what)
+- `src/app/equipa.tsx`: owner screen to add PTs and generate the schedule
 - `src/theme.ts`, `src/ui.tsx`, `src/components.tsx`: Giz tokens and component set
 
 ## Run it
@@ -29,6 +34,7 @@ Visual style: **Giz** (light chalk background, black ink, gold accents). Navigat
 npm install
 npx expo start
 ```
+- Without a `.env` file the app runs in demo mode. To use real data, follow [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
 - On your phone: install **Expo Go** (App Store / Play Store) and scan the QR code.
 - In the browser: `npx expo start --web`.
 
@@ -40,8 +46,7 @@ npx eas-cli@latest submit
 (Needs an Apple Developer account at €99/year and Google Play at a one-time $25.)
 
 ## Before going to production
-This version keeps its data **on the device** (AsyncStorage) so it can be shown as a demo. For real use:
-1. A backend with authentication (e.g. Supabase or Firebase): the `src/store.tsx` API stays the same.
-2. Real payments: Easypay / SIBS (MB WAY + Multibanco) or Stripe, with automatic confirmation via webhook.
+Done: Supabase backend with email-code sign-in, several PTs (each sees their own clients) and an owner role. Still to do:
+1. Real payments: Easypay / SIBS (MB WAY + Multibanco) or Stripe, with automatic confirmation via webhook.
 3. Push notifications (expo-notifications) for reminders and payments.
 4. The official logo and photos of the gym in `assets/`.

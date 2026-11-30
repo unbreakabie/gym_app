@@ -4,14 +4,33 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from '../store';
 import { BRAND, C, F } from '../theme';
-import { Avatar, Body, Btn, Card, Icon, Small, Strong } from '../ui';
+import { Avatar, Body, Btn, Card, Field, Icon, Small, Strong } from '../ui';
 import { planOf } from '../data';
 
-// Demo sign-in. Real accounts (email code, Cliente / PT roles) replace this in Phase 3.
+// Sign-in. With a Supabase project: email + 6-digit code. The demo stays one tap away.
 export default function Entrar() {
-  const { s, login } = useStore();
+  const { s, login, live, hasBackend, auth, sendCode, verifyCode, startDemo, logout } = useStore();
   const inset = useSafeAreaInsets();
   const [pick, setPick] = useState(false);
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [step, setStep] = useState<'email' | 'code'>('email');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+
+  const ask = async () => {
+    setBusy(true); setErr(null);
+    const e = await sendCode(email);
+    setBusy(false);
+    if (e) setErr(e); else { setStep('code'); setCode(''); }
+  };
+  const check = async () => {
+    setBusy(true); setErr(null);
+    const e = await verifyCode(email, code);
+    setBusy(false);
+    if (e) setErr(e); else router.replace('/');
+  };
 
   const go = (role: 'client' | 'trainer', id?: string) => {
     login(role, id);
@@ -37,12 +56,40 @@ export default function Entrar() {
 
       <View style={{ flex: 1, minHeight: 32 }} />
 
-      {!pick ? (
+      {live && auth.status === 'noAccess' ? (
+        <Card style={{ gap: 12, padding: 20 }}>
+          <Strong>Ainda não tens acesso</Strong>
+          <Body style={{ color: C.secondary }}>Entraste como {auth.email}, mas este email ainda não está no Pulse. Pede ao teu PT para te adicionar com este email e volta a entrar.</Body>
+          <Btn title="Usar outro email" variant="outline" onPress={() => { logout(); setStep('email'); }} />
+        </Card>
+      ) : live && !pick ? (
+        <Card tone="ink" style={{ gap: 12, padding: 20 }}>
+          {step === 'email' ? <>
+            <Text style={{ fontFamily: F.medium, fontSize: 13, color: C.gold }}>Entrar</Text>
+            <Field label="Email" value={email} onChangeText={setEmail} placeholder="o.teu@email.pt" keyboardType="email-address"
+              autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="emailAddress"
+              style={{ backgroundColor: C.surface }} onSubmitEditing={() => emailOk && ask()} />
+            <Btn title={busy ? 'A enviar…' : 'Enviar código'} variant="gold" disabled={!emailOk || busy} onPress={ask} />
+            <Small style={{ color: C.onInkMuted }}>Enviamos um código para o teu email. Não precisas de palavra-passe.</Small>
+          </> : <>
+            <Text style={{ fontFamily: F.medium, fontSize: 13, color: C.gold }}>Código enviado para {email.trim().toLowerCase()}</Text>
+            <Field label="Código" value={code} onChangeText={x => setCode(x.replace(/\D/g, '').slice(0, 8))} placeholder="000000"
+              keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode"
+              style={{ backgroundColor: C.surface, letterSpacing: 6, fontSize: 22 }} onSubmitEditing={() => code.length >= 6 && check()} />
+            <Btn title={busy ? 'A confirmar…' : 'Entrar'} variant="gold" disabled={code.length < 6 || busy} onPress={check} />
+            <Btn title="Mudar de email ou reenviar" variant="outlineLight" onPress={() => { setStep('email'); setErr(null); }} />
+          </>}
+          {err && <Text style={{ fontFamily: F.medium, fontSize: 14, color: C.gold }}>{err}</Text>}
+          <Pressable accessibilityRole="button" onPress={() => { startDemo(); setPick(false); }} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+            <Small style={{ color: C.onInkMuted, textDecorationLine: 'underline' }}>Ver a versão de demonstração</Small>
+          </Pressable>
+        </Card>
+      ) : !pick ? (
         <Card tone="ink" style={{ gap: 12, padding: 20 }}>
           <Text style={{ fontFamily: F.medium, fontSize: 13, color: C.gold }}>Versão de demonstração</Text>
           <Btn title="Entrar como Cliente" variant="gold" onPress={() => setPick(true)} />
           <Btn title="Entrar como Personal Trainer" variant="outlineLight" onPress={() => go('trainer')} />
-          <Small style={{ color: C.onInkMuted, textAlign: 'center' }}>{BRAND.tagline}</Small>
+          <Small style={{ color: C.onInkMuted, textAlign: 'center' }}>{hasBackend ? 'Dados de exemplo, só neste telemóvel. Termina a sessão para voltar à app real.' : BRAND.tagline}</Small>
         </Card>
       ) : (
         <Card style={{ gap: 4 }}>

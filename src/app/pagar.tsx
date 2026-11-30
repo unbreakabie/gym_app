@@ -15,7 +15,7 @@ const METHODS: { key: Method; icon: IconName; sub: string }[] = [
 
 // Demo payment. In Phase 4 this calls Easypay and the status updates by webhook.
 export default function Pagar() {
-  const { s, markPaid } = useStore();
+  const { s, live, markPaid } = useStore();
   const me = useMe();
   const [method, setMethod] = useState<Method>('MB WAY');
   const [phone, setPhone] = useState(me?.phone ?? '');
@@ -29,6 +29,21 @@ export default function Pagar() {
   const amount = monthlyFee(s, me);
   const pay = () => { markPaid(me.id, month, method as PayMethod); close(); };
   const ref = '123 456 789';
+
+  // Real MB WAY / Multibanco arrive with Easypay in Phase 4. Until then the PT records payments.
+  if (live) return (
+    <Screen title="Pagar mensalidade" onBack={close} bottomPad={40}>
+      <Card tone="ink" style={{ padding: 20 }}>
+        <Text style={{ fontFamily: F.medium, fontSize: 13, color: C.gold }}>{monthLabel(month)}{owed.length > 1 ? ` · mais ${owed.length - 1} em falta` : ''}</Text>
+        <Text style={[{ fontFamily: F.display, fontSize: 40, color: C.onInk }, num]}>{euro(amount)}</Text>
+        {me.founder && <Small style={{ color: C.onInkMuted }}>Inclui 20% de desconto Founding Member</Small>}
+      </Card>
+      <Card style={{ gap: 10 }}>
+        <Strong>MB WAY e Multibanco chegam em breve</Strong>
+        <Small>Por agora paga ao teu PT em numerário ou por transferência. Assim que ele registar o pagamento, aparece aqui como Pago.</Small>
+      </Card>
+    </Screen>
+  );
 
   return (
     <Screen title="Pagar mensalidade" onBack={close} bottomPad={40}>

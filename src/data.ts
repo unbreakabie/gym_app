@@ -23,12 +23,25 @@ export interface Client {
   riskSnoozeUntil?: string;
   /** Last time the PT marked "Já falei" for an at-risk alert. */
   contactedAt?: string;
+  /** The PT this client belongs to. */
+  trainerId?: string;
 }
 
 export interface ClassSession {
   id: string; type: ClassType; title: string; coach: string;
   start: string; duration: number; capacity: number;
   attendees: string[]; waitlist: string[]; cancelled?: boolean;
+  trainerId?: string;
+}
+
+export interface Trainer { id: string; name: string; email: string; phone: string; isOwner: boolean; active: boolean; signedUp?: boolean }
+
+export interface Session {
+  role: 'client' | 'trainer';
+  clientId?: string;
+  staffId?: string;
+  isOwner?: boolean;
+  name?: string;
 }
 
 export interface Exercise { name: string; sets: number; reps: string; rest: string; note?: string }
@@ -42,7 +55,11 @@ export interface AppState {
   classes: ClassSession[];
   workouts: WorkoutTemplate[];
   announcements: Announcement[];
-  session: { role: 'client' | 'trainer'; clientId?: string } | null;
+  session: Session | null;
+  /** Staff of the club (owner and PTs). */
+  trainers?: Trainer[];
+  /** Names of clients outside the PT's own list who are booked in a class. */
+  people?: Record<string, string>;
 }
 
 /* ---------------- date helpers ---------------- */
@@ -363,7 +380,13 @@ export function seed(today = new Date()): AppState {
   classes = classes.map(c => c);
 
   return {
-    version: 2, plans: PLANS, clients, classes, workouts: WORKOUTS, session: null,
+    version: 2, plans: PLANS, clients: clients.map((c, i) => ({ ...c, trainerId: i % 3 === 2 ? 't2' : 't1' })),
+    classes: classes.map(c => ({ ...c, trainerId: c.coach === 'Nídia' ? 't2' : 't1' })),
+    workouts: WORKOUTS, session: null,
+    trainers: [
+      { id: 't1', name: 'Mike', email: 'mike@pulse.pt', phone: '+351 910 000 001', isOwner: true, active: true, signedUp: true },
+      { id: 't2', name: 'Nídia', email: 'nidia@pulse.pt', phone: '+351 910 000 002', isOwner: false, active: true, signedUp: true },
+    ],
     announcements: [
       { id: uid(), date: localIso(addDays(today, -2)), tag: 'Campanha', title: 'Black Friday no Pulse', body: 'Inscrições com 29% e 30% de desconto até domingo. Traz um amigo e treinem juntos.' },
       { id: uid(), date: localIso(addDays(today, -6)), tag: 'Horário', title: 'Novo horário de Sábado', body: 'A partir deste sábado temos Mobilidade & Core às 11:15.' },
