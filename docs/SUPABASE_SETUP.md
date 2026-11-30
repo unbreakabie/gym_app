@@ -18,7 +18,7 @@ This takes about 20 minutes and only has to be done once. You need a free Supaba
 3. New query again: paste `supabase/seed.sql` and click **Run**. This adds the four plans,
    the three workout plans and the usual weekly schedule.
 
-## 3. Add yourself as the owner
+## 3. Add yourself as admin
 
 In a new SQL query, with your own name and email:
 
@@ -26,7 +26,7 @@ In a new SQL query, with your own name and email:
 insert into public.staff (name, email, is_owner) values ('Mike', 'o.teu@email.pt', true);
 ```
 
-The email must be lowercase. This is the only person you add by SQL. Everyone else is added
+The email must be lowercase. `is_owner = true` makes this account an admin: it sees every client and every PT. This is the only person you add by SQL. Everyone else is added
 from the app.
 
 ## 4. Make sign-in send a code instead of a link
@@ -60,7 +60,7 @@ from the app.
 
 ## 6. First steps in the app
 
-1. Sign in with your owner email. You get a code by email.
+1. Sign in with your admin email. You get a code by email.
 2. **Hoje → Equipa e horário → Gerar horário** creates the next 4 weeks of classes.
    To change the usual week, edit the `schedule_template` table in **Table Editor**
    (leave `trainer_id` empty for classes you run yourself).
@@ -72,7 +72,7 @@ The demo is still there: on the sign-in screen, tap **Ver a versão de demonstra
 
 ## Who sees what
 
-| | Owner | PT | Client |
+| | Admin | PT | Client |
 |---|---|---|---|
 | Clients | All | Only their own | Only themselves |
 | PT notes on a client | All | Their clients | Never |

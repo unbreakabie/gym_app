@@ -14,7 +14,7 @@ const FILTERS: { key: Filter; label: string }[] = [
 export default function PtClientes() {
   const { s } = useStore();
   const owner = !!s.session?.isOwner;
-  const team = (s.trainers ?? []).filter(t => t.active);
+  const team = (s.trainers ?? []).filter(t => t.active && (!t.isOwner || s.clients.some(c => c.trainerId === t.id)));
   const [pt, setPt] = useState<string | null>(null);
   const ptName = (id?: string) => team.find(t => t.id === id)?.name;
   const [q, setQ] = useState('');

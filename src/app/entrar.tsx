@@ -11,7 +11,7 @@ import { planOf } from '../data';
 export default function Entrar() {
   const { s, login, live, hasBackend, auth, sendCode, verifyCode, startDemo, logout } = useStore();
   const inset = useSafeAreaInsets();
-  const [pick, setPick] = useState(false);
+  const [pick, setPick] = useState<false | 'client' | 'trainer'>(false);
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [step, setStep] = useState<'email' | 'code'>('email');
@@ -87,9 +87,30 @@ export default function Entrar() {
       ) : !pick ? (
         <Card tone="ink" style={{ gap: 12, padding: 20 }}>
           <Text style={{ fontFamily: F.medium, fontSize: 13, color: C.gold }}>Versão de demonstração</Text>
-          <Btn title="Entrar como Cliente" variant="gold" onPress={() => setPick(true)} />
-          <Btn title="Entrar como Personal Trainer" variant="outlineLight" onPress={() => go('trainer')} />
+          <Btn title="Entrar como Cliente" variant="gold" onPress={() => setPick('client')} />
+          <Btn title="Entrar como Personal Trainer" variant="outlineLight" onPress={() => setPick('trainer')} />
           <Small style={{ color: C.onInkMuted, textAlign: 'center' }}>{hasBackend ? 'Dados de exemplo, só neste telemóvel. Termina a sessão para voltar à app real.' : BRAND.tagline}</Small>
+        </Card>
+      ) : pick === 'trainer' ? (
+        <Card style={{ gap: 4 }}>
+          <Pressable accessibilityRole="button" onPress={() => setPick(false)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}>
+            <Icon name="chevron-back" size={20} color={C.ink} />
+            <Strong style={{ fontSize: 15 }}>Entrar como Admin ou como um PT</Strong>
+          </Pressable>
+          {(s.trainers ?? []).filter(t => t.active).map(t => {
+            const n = s.clients.filter(c => c.trainerId === t.id).length;
+            return (
+              <Pressable key={t.id} accessibilityRole="button" onPress={() => go('trainer', t.id)}
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, borderTopWidth: 1, borderTopColor: C.hairline, opacity: pressed ? 0.7 : 1 })}>
+                <Avatar name={t.name} size={40} />
+                <View style={{ flex: 1 }}>
+                  <Strong style={{ fontSize: 15 }}>{t.name}</Strong>
+                  <Small>{t.isOwner ? 'Vê todos os clientes e todos os PTs' : `PT · vê só os seus ${n} clientes`}</Small>
+                </View>
+                <Icon name="chevron-forward" size={18} color={C.muted} />
+              </Pressable>
+            );
+          })}
         </Card>
       ) : (
         <Card style={{ gap: 4 }}>
