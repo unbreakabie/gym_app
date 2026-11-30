@@ -384,7 +384,8 @@ export function seed(today = new Date()): AppState {
     classes: classes.map(c => ({ ...c, trainerId: c.coach === 'Nídia' ? 't2' : 't1' })),
     workouts: WORKOUTS, session: null,
     trainers: [
-      { id: 't1', name: 'Mike', email: 'mike@pulse.pt', phone: '+351 910 000 001', isOwner: true, active: true, signedUp: true },
+      { id: 't0', name: 'Admin', email: 'admin@pulse.pt', phone: '', isOwner: true, active: true, signedUp: true },
+      { id: 't1', name: 'Mike', email: 'mike@pulse.pt', phone: '+351 910 000 001', isOwner: false, active: true, signedUp: true },
       { id: 't2', name: 'Nídia', email: 'nidia@pulse.pt', phone: '+351 910 000 002', isOwner: false, active: true, signedUp: true },
     ],
     announcements: [

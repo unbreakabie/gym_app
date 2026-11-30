@@ -36,7 +36,8 @@ interface Store {
   verifyCode: (email: string, code: string) => Promise<string | null>;
   startDemo: () => void;
   refresh: () => Promise<void>;
-  login: (role: 'client' | 'trainer', clientId?: string) => void;
+  /** Demo only: sign in as a client (client id) or a PT (staff id). */
+  login: (role: 'client' | 'trainer', id?: string) => void;
   logout: () => void;
   resetDemo: () => void;
   book: (classId: string, clientId: string) => void;
@@ -97,7 +98,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           const fresh = seed();
           saved.clients = saved.clients.map((c, i) => ({ ...c, weeklyGoal: c.weeklyGoal ?? 3, trainerId: c.trainerId ?? (i % 3 === 2 ? 't2' : 't1') }));
           saved.classes = ensureSchedule(saved.classes, saved.clients.map(c => c.id)).map(c => ({ ...c, trainerId: c.trainerId ?? (c.coach === 'Nídia' ? 't2' : 't1') }));
-          saved.trainers = saved.trainers ?? fresh.trainers;
+          // Demo saved before the Admin account existed: add it, and Mike becomes a regular PT.
+          saved.trainers = saved.trainers?.some(t => t.id === 't0') ? saved.trainers : fresh.trainers;
           setDemo(saved);
         }
         if (hasBackend && savedMode === 'demo') setMode('demo');
@@ -168,9 +170,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setS(p => ({ ...p, clients: p.clients.map(c => (c.id === id ? f(c) : c)) }));
 
   const demoStore = useMemo<Omit<Store, 's' | 'ready' | 'live' | 'hasBackend' | 'auth' | 'toastMsg' | 'toast' | 'sendCode' | 'verifyCode' | 'startDemo' | 'refresh'>>(() => ({
-    login: (role, clientId) => setS(p => ({
-      ...p, session: role === 'trainer' ? { role, staffId: 't1', isOwner: true, name: 'Mike' } : { role, clientId },
-    })),
+    login: (role, id) => setS(p => {
+      if (role !== 'trainer') return { ...p, session: { role, clientId: id } };
+      const t = (p.trainers ?? []).find(x => x.id === id) ?? (p.trainers ?? [])[0];
+      return { ...p, session: { role, staffId: t?.id ?? 't1', isOwner: t?.isOwner ?? true, name: t?.name ?? 'Mike' } };
+    }),
     logout: () => {
       setS(p => ({ ...p, session: null }));
       if (hasBackend) setMode('live');
@@ -222,7 +226,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       toast('Lembrete enviado');
     },
     remindAll: (month) => {
-      const targets = s.clients.filter(c => paymentStatus(c, month) === 'overdue').map(c => c.id);
+      const se = s.session;
+      const targets = s.clients
+        .filter(c => !(se?.role === 'trainer' && !se.isOwner && c.trainerId !== se.staffId))
+        .filter(c => paymentStatus(c, month) === 'overdue').map(c => c.id);
       setS(p => ({
         ...p, clients: p.clients.map(c => targets.includes(c.id)
           ? { ...c, notifications: [note('Lembrete de pagamento', `A mensalidade de ${monthLabel(month)} está em atraso. Podes pagar diretamente na app.`, 'payment'), ...c.notifications] }
@@ -351,9 +358,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const live = mode === 'live' && !!liveStore;
 
+  // In the demo, a PT who isn't the owner sees only their own clients, as in the real app.
+  const demoView = useMemo<AppState>(() => {
+    const se = demo.session;
+    if (se?.role !== 'trainer' || se.isOwner) return demo;
+    const mine = demo.clients.filter(c => c.trainerId === se.staffId);
+    const ids = new Set(mine.map(c => c.id));
+    const people: Record<string, string> = {};
+    demo.clients.forEach(c => { if (!ids.has(c.id)) people[c.id] = c.name; });
+    return { ...demo, clients: mine, people };
+  }, [demo]);
+
   const store = useMemo<Store>(() => ({
     ...(live ? liveStore! : demoStore),
-    s: live ? liveS : demo,
+    s: live ? liveS : demoView,
     ready: live ? auth.status !== 'loading' : demoReady,
     live, hasBackend, auth, toastMsg, toast, refresh,
     startDemo: () => { setDemo(p => ({ ...p, session: null })); setMode('demo'); },
@@ -371,7 +389,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       await signedIn(email.trim().toLowerCase());
       return null;
     },
-  }), [live, liveStore, demoStore, liveS, demo, auth, demoReady, toastMsg, toast, refresh, signedIn]);
+  }), [live, liveStore, demoStore, liveS, demoView, auth, demoReady, toastMsg, toast, refresh, signedIn]);
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }

@@ -7,8 +7,8 @@ import { euro } from '../../data';
 
 export default function NovoCliente() {
   const { s, addClient } = useStore();
-  const team = (s.trainers ?? []).filter(t => t.active);
-  const [trainerId, setTrainerId] = useState(s.session?.staffId ?? team[0]?.id);
+  const team = (s.trainers ?? []).filter(t => t.active && (!t.isOwner || t.id === s.session?.staffId && s.clients.some(c => c.trainerId === t.id)));
+  const [trainerId, setTrainerId] = useState(team.some(t => t.id === s.session?.staffId) ? s.session?.staffId : team[0]?.id ?? s.session?.staffId);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('+351 ');
   const [email, setEmail] = useState('');

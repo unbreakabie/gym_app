@@ -13,7 +13,7 @@ export default function Equipa() {
   const [phone, setPhone] = useState('+351 ');
   const [owner, setOwner] = useState(false);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/pt/hoje'));
-  if (!s.session?.isOwner) return <Screen title="Equipa" onBack={back}><Empty icon="lock-closed-outline" text="Só a gerência pode gerir a equipa." /></Screen>;
+  if (!s.session?.isOwner) return <Screen title="Equipa" onBack={back}><Empty icon="lock-closed-outline" text="Só um admin pode gerir a equipa." /></Screen>;
 
   const team = s.trainers ?? [];
   const count = (id: string) => s.clients.filter(c => c.trainerId === id).length;
@@ -24,11 +24,11 @@ export default function Equipa() {
   };
 
   return (
-    <Screen title="Equipa" eyebrow="Gerência" onBack={back} bottomPad={40}>
+    <Screen title="Equipa" eyebrow="Admin" onBack={back} bottomPad={40}>
       <Card style={{ paddingVertical: 4 }}>
         {team.map((t, i) => (
           <ListRow key={t.id} first={i === 0} title={t.name}
-            sub={`${t.email}${t.isOwner ? ' · gerência' : ''} · ${count(t.id)} ${count(t.id) === 1 ? 'cliente' : 'clientes'}`}
+            sub={`${t.email}${t.isOwner ? ' · admin' : ''} · ${count(t.id)} ${count(t.id) === 1 ? 'cliente' : 'clientes'}`}
             icon={<Avatar name={t.name} size={40} dark={false} />}
             right={t.id === s.session?.staffId ? <Pill text="Tu" tone="gold" />
               : <View style={{ alignItems: 'flex-end', gap: 4 }}>
@@ -43,9 +43,9 @@ export default function Equipa() {
         <Field label="Nome" value={name} onChangeText={setName} autoCapitalize="words" placeholder="Nome do PT" />
         <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} placeholder="É com este email que entra na app" />
         <Field label="Telemóvel" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
-        <Row><Chip label="Também é gerência (vê todos os clientes)" active={owner} onPress={() => setOwner(o => !o)} /></Row>
+        <Row><Chip label="Admin (vê todos os clientes e PTs)" active={owner} onPress={() => setOwner(o => !o)} /></Row>
         <Btn title="Adicionar à equipa" disabled={!valid} onPress={add} />
-        <Small>O PT entra com este email e um código. Vê só os clientes dele. A gerência vê todos.</Small>
+        <Small>O PT entra com este email e um código. Vê só os clientes dele. Um admin vê todos os clientes e todos os PTs.</Small>
       </Card>
 
       <SectionTitle title="Horário" />
