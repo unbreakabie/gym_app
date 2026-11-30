@@ -36,7 +36,7 @@ interface Store {
   verifyCode: (email: string, code: string) => Promise<string | null>;
   startDemo: () => void;
   refresh: () => Promise<void>;
-  login: (role: 'client' | 'trainer', clientId?: string) => void;
+  login: (role: 'client' | 'trainer', id?: string) => void;
   logout: () => void;
   resetDemo: () => void;
   book: (classId: string, clientId: string) => void;
@@ -168,9 +168,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setS(p => ({ ...p, clients: p.clients.map(c => (c.id === id ? f(c) : c)) }));
 
   const demoStore = useMemo<Omit<Store, 's' | 'ready' | 'live' | 'hasBackend' | 'auth' | 'toastMsg' | 'toast' | 'sendCode' | 'verifyCode' | 'startDemo' | 'refresh'>>(() => ({
-    login: (role, clientId) => setS(p => ({
-      ...p, session: role === 'trainer' ? { role, staffId: 't1', isOwner: true, name: 'Mike' } : { role, clientId },
-    })),
+    login: (role, id) => setS(p => {
+      if (role !== 'trainer') return { ...p, session: { role, clientId: id } };
+      // Demo: 'admin' sees every client and PT; a PT sees only their own clients.
+      if (id === 'admin') return { ...p, session: { role, isOwner: true, name: 'Admin' } };
+      const t = (p.trainers ?? []).find(x => x.id === id) ?? { id: 't1', name: 'Mike' };
+      return { ...p, session: { role, staffId: t.id, isOwner: false, name: t.name } };
+    }),
     logout: () => {
       setS(p => ({ ...p, session: null }));
       if (hasBackend) setMode('live');
@@ -350,10 +354,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [api, refresh, toast]);
 
   const live = mode === 'live' && !!liveStore;
+  // In the demo a PT only sees their own clients, as the live backend's row rules do.
+  const demoView = useMemo(() => {
+    const ses = demo.session;
+    if (ses?.role !== 'trainer' || ses.isOwner || !ses.staffId) return demo;
+    return { ...demo, clients: demo.clients.filter(c => c.trainerId === ses.staffId) };
+  }, [demo]);
 
   const store = useMemo<Store>(() => ({
     ...(live ? liveStore! : demoStore),
-    s: live ? liveS : demo,
+    s: live ? liveS : demoView,
     ready: live ? auth.status !== 'loading' : demoReady,
     live, hasBackend, auth, toastMsg, toast, refresh,
     startDemo: () => { setDemo(p => ({ ...p, session: null })); setMode('demo'); },
@@ -371,7 +381,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       await signedIn(email.trim().toLowerCase());
       return null;
     },
-  }), [live, liveStore, demoStore, liveS, demo, auth, demoReady, toastMsg, toast, refresh, signedIn]);
+  }), [live, liveStore, demoStore, liveS, demoView, auth, demoReady, toastMsg, toast, refresh, signedIn]);
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }

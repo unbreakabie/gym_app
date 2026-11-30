@@ -11,7 +11,7 @@ import { planOf } from '../data';
 export default function Entrar() {
   const { s, login, live, hasBackend, auth, sendCode, verifyCode, startDemo, logout } = useStore();
   const inset = useSafeAreaInsets();
-  const [pick, setPick] = useState(false);
+  const [pick, setPick] = useState<false | 'client' | 'trainer'>(false);
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [step, setStep] = useState<'email' | 'code'>('email');
@@ -87,17 +87,28 @@ export default function Entrar() {
       ) : !pick ? (
         <Card tone="ink" style={{ gap: 12, padding: 20 }}>
           <Text style={{ fontFamily: F.medium, fontSize: 13, color: C.gold }}>Versão de demonstração</Text>
-          <Btn title="Entrar como Cliente" variant="gold" onPress={() => setPick(true)} />
-          <Btn title="Entrar como Personal Trainer" variant="outlineLight" onPress={() => go('trainer')} />
+          <Btn title="Entrar como Cliente" variant="gold" onPress={() => setPick('client')} />
+          <Btn title="Entrar como Personal Trainer" variant="outlineLight" onPress={() => setPick('trainer')} />
           <Small style={{ color: C.onInkMuted, textAlign: 'center' }}>{hasBackend ? 'Dados de exemplo, só neste telemóvel. Termina a sessão para voltar à app real.' : BRAND.tagline}</Small>
         </Card>
       ) : (
         <Card style={{ gap: 4 }}>
           <Pressable accessibilityRole="button" onPress={() => setPick(false)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}>
             <Icon name="chevron-back" size={20} color={C.ink} />
-            <Strong style={{ fontSize: 15 }}>Escolhe um cliente de demonstração</Strong>
+            <Strong style={{ fontSize: 15 }}>{pick === 'trainer' ? 'Escolhe um PT de demonstração' : 'Escolhe um cliente de demonstração'}</Strong>
           </Pressable>
-          {s.clients.slice(0, 5).map(c => (
+          {pick === 'trainer' ? [{ id: 'admin', name: 'Admin', sub: 'Vê todos os clientes e todos os PTs' },
+            ...(s.trainers ?? []).filter(t => t.active).map(t => ({ id: t.id, name: t.name, sub: 'Personal Trainer · só os seus clientes' }))].map(t => (
+            <Pressable key={t.id} accessibilityRole="button" onPress={() => go('trainer', t.id)}
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, borderTopWidth: 1, borderTopColor: C.hairline, opacity: pressed ? 0.7 : 1 })}>
+              <Avatar name={t.name} size={40} />
+              <View style={{ flex: 1 }}>
+                <Strong style={{ fontSize: 15 }}>{t.name}</Strong>
+                <Small>{t.sub}</Small>
+              </View>
+              <Icon name="chevron-forward" size={18} color={C.muted} />
+            </Pressable>
+          )) : s.clients.slice(0, 5).map(c => (
             <Pressable key={c.id} accessibilityRole="button" onPress={() => go('client', c.id)}
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, borderTopWidth: 1, borderTopColor: C.hairline, opacity: pressed ? 0.7 : 1 })}>
               <Avatar name={c.name} size={40} />
