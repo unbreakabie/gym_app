@@ -23,7 +23,7 @@ export default function Aula() {
   const booked = !!meId && c.attendees.includes(meId);
   const waitPos = meId ? c.waitlist.indexOf(meId) : -1;
   const full = c.attendees.length >= c.capacity;
-  const nameOf = (cid: string) => s.clients.find(x => x.id === cid)?.name ?? 'Cliente';
+  const nameOf = (cid: string) => s.clients.find(x => x.id === cid)?.name ?? s.people?.[cid] ?? 'Cliente';
 
   return (
     <Screen onBack={back} title={c.title} eyebrow={`${dayLabel(c.start, now)} · ${hhmm(c.start)}`} bottomPad={40}>

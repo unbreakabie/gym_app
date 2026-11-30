@@ -90,6 +90,15 @@ export default function Ficha() {
             <Btn title={c.founder ? 'Founding: sim' : 'Founding: não'} small variant="ghost" onPress={() => updateClient(c.id, { founder: !c.founder })} />
           </Row>
         </Card>
+        {s.session?.isOwner && (s.trainers ?? []).filter(t => t.active).length > 1 && <>
+          <SectionTitle title="PT responsável" />
+          <Card>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              {(s.trainers ?? []).filter(t => t.active).map(t => <Chip key={t.id} label={t.name} active={t.id === c.trainerId}
+                onPress={() => { updateClient(c.id, { trainerId: t.id }); toast(`${c.name.split(' ')[0]} passa a ser cliente de ${t.name}`); }} />)}
+            </ScrollView>
+          </Card>
+        </>}
       </>}
 
       {tab === 'treino' && <>

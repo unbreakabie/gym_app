@@ -12,14 +12,17 @@ const CAP: Record<ClassType, number> = { forca: 10, reformer: 6, mobilidade: 12,
 
 export default function NovaAula() {
   const params = useLocalSearchParams<{ day?: string }>();
-  const { addClass } = useStore();
+  const { s, addClass } = useStore();
+  const team = (s.trainers ?? []).filter(t => t.active);
+  const mine = s.session?.staffId;
   const [day, setDay] = useState(params.day ?? dayKey(new Date()));
   const [type, setType] = useState<ClassType>('forca');
   const [title, setTitle] = useState(TITLE.forca);
   const [time, setTime] = useState('18:00');
   const [duration, setDuration] = useState('50');
   const [capacity, setCapacity] = useState(String(CAP.forca));
-  const [coach, setCoach] = useState('Mike');
+  const [trainerId, setTrainerId] = useState(mine ?? team[0]?.id ?? '');
+  const coach = team.find(t => t.id === trainerId)?.name ?? s.session?.name ?? 'Pulse';
   const close = () => (router.canGoBack() ? router.back() : router.replace('/pt/agenda'));
   const okTime = /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
   const valid = okTime && +duration > 0 && +capacity > 0 && title.trim().length > 2;
@@ -38,9 +41,14 @@ export default function NovaAula() {
         <Field label="Minutos" value={duration} onChangeText={setDuration} keyboardType="number-pad" style={{ width: 100 }} />
         <Field label="Lugares" value={capacity} onChangeText={setCapacity} keyboardType="number-pad" style={{ width: 100 }} />
       </Row>
-      <Field label="Treinador" value={coach} onChangeText={setCoach} />
+      {s.session?.isOwner && team.length > 1 && <>
+        <Label>Treinador</Label>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          {team.map(t => <Chip key={t.id} label={t.name} active={t.id === trainerId} onPress={() => setTrainerId(t.id)} />)}
+        </ScrollView>
+      </>}
       <Btn title="Criar aula" disabled={!valid} onPress={() => {
-        addClass({ type, title: title.trim(), coach: coach.trim() || 'Mike', start: `${day}T${time}:00`, duration: +duration, capacity: +capacity });
+        addClass({ type, title: title.trim(), coach, trainerId: trainerId || undefined, start: `${day}T${time}:00`, duration: +duration, capacity: +capacity });
         close();
       }} />
     </Screen>

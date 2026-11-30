@@ -11,7 +11,8 @@ import { monthSummary, whatsappUrl } from '../../trainer';
 import { dayKey, euro, hhmm, riskOf } from '../../data';
 
 export default function PtHoje() {
-  const { s, remindAll, snoozeRisk, markContacted, logout, resetDemo } = useStore();
+  const { s, live, remindAll, snoozeRisk, markContacted, logout, resetDemo } = useStore();
+  const myName = (s.session?.name ?? 'Mike').split(' ')[0];
   const inset = useSafeAreaInsets();
   const [create, setCreate] = useState(false);
   const now = new Date();
@@ -39,7 +40,7 @@ export default function PtHoje() {
       <Screen bottomPad={190}>
         <View>
           <Small>{todayLong(now)}</Small>
-          <Title>{greeting(now)}, Mike</Title>
+          <Title>{greeting(now)}, {myName}</Title>
         </View>
 
         <Card tone="ink" style={{ padding: 20, gap: 10 }} onPress={() => router.push('/pt/caixa')} label="Ver caixa do mês">
@@ -92,9 +93,15 @@ export default function PtHoje() {
             : todays.map((c, i) => <ClassRow key={c.id} c={c} first={i === 0} onPress={() => router.push(`/aula/${c.id}`)} />)}
         </Card>
 
+        {s.session?.isOwner && (
+          <Card style={{ paddingVertical: 4 }}>
+            <ListRow first title="Equipa e horário" sub={`${(s.trainers ?? []).filter(t => t.active).length} PTs · adicionar PTs e gerar aulas`} onPress={() => router.push('/equipa')}
+              icon={<View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.surface2, alignItems: 'center', justifyContent: 'center' }}><Icon name="people-circle-outline" size={20} color={C.ink} /></View>} />
+          </Card>
+        )}
         <Row>
           <Btn title="Terminar sessão" variant="outline" onPress={() => { logout(); router.replace('/entrar'); }} style={{ flex: 1 }} />
-          <Btn title="Repor demo" variant="ghost" onPress={resetDemo} />
+          {!live && <Btn title="Repor demo" variant="ghost" onPress={resetDemo} />}
         </Row>
       </Screen>
 
